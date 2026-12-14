@@ -97,7 +97,7 @@ A page or the site can be chosen in the move dialog when its blueprint lists its
 ## Notes
 
 - Pagination applies to the root level only. Child lists are complete.
-- Search filters in the browser, so a matching child keeps its parents visible. Sorting pauses while a search term is set.
+- Search filters in the browser, so a matching child keeps its parents visible. The matching root pages use the same page size as the unfiltered list. Sorting pauses while a search term is set.
 - Drag and drop is available for listed pages. It stays off with `sortable: false`, with `sortBy`, `query` or `flip`, and when `status` is `draft` or `unlisted`.
 - `maxDepth` limits how deep the tree is built. `null` means no limit.
 

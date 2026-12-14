@@ -59,7 +59,7 @@
 
     <footer v-if="hasPagination" class="k-pagestree-footer">
       <k-pagination
-        v-bind="pagination"
+        v-bind="visiblePagination"
         :details="true"
         @paginate="onPaginate"
       />
@@ -99,6 +99,7 @@ export default {
       openNodes: {},
       pagination: {},
       searching: false,
+      searchPage: 1,
       searchterm: null,
       selected: [],
       sortable: false,
@@ -167,7 +168,31 @@ export default {
       return buttons;
     },
     hasPagination() {
-      return this.pagination.total > this.pagination.limit;
+      return this.visiblePagination.total > this.visiblePagination.limit;
+    },
+    searchMatches() {
+      if (!this.searchterm || !this.allData) {
+        return null;
+      }
+
+      return this.filterTree(this.allData, String(this.searchterm).toLowerCase());
+    },
+    searchPagination() {
+      const limit = Number(this.pagination.limit) || 0;
+      const total = this.searchMatches ? this.searchMatches.length : 0;
+      const pages = limit > 0 ? Math.max(1, Math.ceil(total / limit)) : 1;
+      const page = Math.min(Math.max(this.searchPage, 1), pages);
+
+      return {
+        ...this.pagination,
+        limit,
+        offset: limit > 0 ? (page - 1) * limit : 0,
+        page,
+        total
+      };
+    },
+    visiblePagination() {
+      return this.searchMatches ? this.searchPagination : this.pagination;
     },
     dragOptions() {
       return {
@@ -182,11 +207,18 @@ export default {
         return this.data;
       }
 
-      if (!this.allData) {
+      if (!this.searchMatches) {
         return this.data;
       }
 
-      return this.filterTree(this.allData, this.searchterm.toLowerCase());
+      const { limit, page } = this.searchPagination;
+
+      if (!limit || limit <= 0) {
+        return this.searchMatches;
+      }
+
+      const start = (page - 1) * limit;
+      return this.searchMatches.slice(start, start + limit);
     },
     searchOpenNodes() {
       if (!this.searchterm) {
@@ -199,6 +231,9 @@ export default {
     }
   },
   watch: {
+    searchterm() {
+      this.searchPage = 1;
+    },
     "$panel.language.code"() {
       this.reload();
     },
@@ -372,6 +407,11 @@ export default {
       this.$panel.events.emit("field.loaded", this);
     },
     onPaginate(pagination) {
+      if (this.searchMatches) {
+        this.searchPage = pagination.page;
+        return;
+      }
+
       sessionStorage.setItem(this.paginationId(), pagination.page);
       this.pagination = pagination;
       this.reload();
@@ -379,6 +419,7 @@ export default {
     async onSearchToggle() {
       this.searching = !this.searching;
       this.searchterm = null;
+      this.searchPage = 1;
 
       if (this.searching) {
         await this.loadAllPages();
